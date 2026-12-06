@@ -1,0 +1,420 @@
+local Players = game:GetService("Players")
+local TweenService = game:GetService("TweenService")
+local UIS = game:GetService("UserInputService")
+local RunService = game:GetService("RunService")
+
+local player = Players.LocalPlayer
+local Tween = TweenService
+
+local function getParent()
+	local ok, hui = pcall(function() return gethui and gethui() end)
+	if ok and hui then return hui end
+	local ok2, cg = pcall(function() return game:GetService("CoreGui") end)
+	if ok2 and cg then return cg end
+	return player:WaitForChild("PlayerGui")
+end
+
+local C = {
+	Bg1 = Color3.fromRGB(30, 18, 42),
+	Bg2 = Color3.fromRGB(15, 8, 22),
+	Red = Color3.fromRGB(215, 45, 60),
+	DarkRed = Color3.fromRGB(130, 20, 35),
+	Green = Color3.fromRGB(45, 190, 135),
+	DarkGreen = Color3.fromRGB(15, 105, 70),
+	Gold = Color3.fromRGB(255, 205, 100),
+	White = Color3.fromRGB(255, 255, 255),
+	Text = Color3.fromRGB(245, 240, 255),
+	Dim = Color3.fromRGB(155, 145, 175),
+}
+
+local function new(class, props, children)
+	local inst = Instance.new(class)
+	for k, v in pairs(props or {}) do inst[k] = v end
+	for _, c in ipairs(children or {}) do c.Parent = inst end
+	return inst
+end
+
+local function corner(p, r) return new("UICorner", { CornerRadius = UDim.new(0, r), Parent = p }) end
+local function stroke(p, c, t, tr)
+	return new("UIStroke", { Color = c, Thickness = t or 1, Transparency = tr or 0,
+		ApplyStrokeMode = Enum.ApplyStrokeMode.Border, Parent = p })
+end
+
+local gui = new("ScreenGui", {
+	Name = "NewYearCandyFarm",
+	ResetOnSpawn = false,
+	IgnoreGuiInset = true,
+	ZIndexBehavior = Enum.ZIndexBehavior.Sibling,
+	DisplayOrder = 999,
+	Parent = getParent(),
+})
+
+-- Плавающая кнопка
+local floatBtn = new("TextButton", {
+	Size = UDim2.fromOffset(50, 50),
+	Position = UDim2.new(0, 20, 0.5, -25),
+	BackgroundColor3 = C.Red,
+	Text = "★",
+	TextColor3 = C.Gold,
+	TextSize = 24,
+	Font = Enum.Font.GothamBold,
+	AutoButtonColor = false,
+	Parent = gui,
+})
+corner(floatBtn, 25)
+new("UIGradient", {
+	Rotation = 90,
+	Color = ColorSequence.new({
+		ColorSequenceKeypoint.new(0, Color3.fromRGB(255, 90, 100)),
+		ColorSequenceKeypoint.new(1, C.DarkRed),
+	}),
+	Parent = floatBtn,
+})
+local fbStroke = stroke(floatBtn, C.Gold, 2, 0.15)
+
+task.spawn(function()
+	while gui.Parent do
+		Tween:Create(fbStroke, TweenInfo.new(0.9, Enum.EasingStyle.Sine), { Transparency = 0 }):Play()
+		task.wait(0.9)
+		Tween:Create(fbStroke, TweenInfo.new(0.9, Enum.EasingStyle.Sine), { Transparency = 0.6 }):Play()
+		task.wait(0.9)
+	end
+end)
+
+-- Главное окно
+local W, H = 240, 230
+local main = new("Frame", {
+	Size = UDim2.fromOffset(W, H),
+	Position = UDim2.new(0.5, -W/2, 0.5, -H/2),
+	BackgroundColor3 = C.Bg1,
+	BorderSizePixel = 0,
+	Visible = false,
+	ClipsDescendants = true, 
+	Parent = gui,
+})
+corner(main, 14)
+new("UIGradient", {
+	Rotation = 90,
+	Color = ColorSequence.new({
+		ColorSequenceKeypoint.new(0, C.Bg1),
+		ColorSequenceKeypoint.new(1, C.Bg2),
+	}),
+	Parent = main,
+})
+
+-- Снег (внутри рамки, ничего не вылезает)
+local snowBox = new("Frame", {
+	Size = UDim2.fromScale(1, 1),
+	BackgroundTransparency = 1,
+	ClipsDescendants = true,
+	ZIndex = 1,
+	Parent = main,
+})
+local flakes = {}
+for _ = 1, 25 do
+	local s = math.random(2, 4)
+	local f = new("Frame", {
+		Size = UDim2.fromOffset(s, s),
+		Position = UDim2.new(0, math.random(0, W), 0, math.random(-H, 0)),
+		BackgroundColor3 = C.White,
+		BackgroundTransparency = math.random(30, 70) / 100,
+		BorderSizePixel = 0,
+		ZIndex = 1,
+		Parent = snowBox,
+	})
+	corner(f, s)
+	flakes[f] = { speed = math.random(15, 45), drift = math.random(-10, 10) / 20 }
+end
+
+-- Шапка
+local header = new("Frame", {
+	Size = UDim2.new(1, 0, 0, 46),
+	BackgroundColor3 = C.Red,
+	BorderSizePixel = 0,
+	ZIndex = 5,
+	Parent = main,
+})
+corner(header, 14) -- Скругление, чтобы не было острых углов поверх главной рамки
+new("UIGradient", {
+	Rotation = 15,
+	Color = ColorSequence.new({
+		ColorSequenceKeypoint.new(0, Color3.fromRGB(235, 65, 75)),
+		ColorSequenceKeypoint.new(0.5, Color3.fromRGB(150, 40, 100)),
+		ColorSequenceKeypoint.new(1, Color3.fromRGB(30, 140, 105)),
+	}),
+	Parent = header,
+})
+
+new("TextLabel", {
+	Size = UDim2.new(1, -50, 0, 22),
+	Position = UDim2.new(0, 12, 0, 4),
+	BackgroundTransparency = 1,
+	Text = "❄ CANDY FARM ❄",
+	TextColor3 = C.White,
+	TextSize = 15,
+	Font = Enum.Font.GothamBold,
+	TextXAlignment = Enum.TextXAlignment.Left,
+	TextStrokeTransparency = 0.5,
+	TextStrokeColor3 = Color3.fromRGB(50, 10, 30),
+	ZIndex = 6,
+	Parent = header,
+})
+new("TextLabel", {
+	Size = UDim2.new(1, -50, 0, 14),
+	Position = UDim2.new(0, 12, 0, 26),
+	BackgroundTransparency = 1,
+	Text = "Merry Christmas",
+	TextColor3 = Color3.fromRGB(255, 240, 220),
+	TextTransparency = 0.3,
+	TextSize = 11,
+	Font = Enum.Font.GothamSemibold,
+	TextXAlignment = Enum.TextXAlignment.Left,
+	ZIndex = 6,
+	Parent = header,
+})
+
+local closeBtn = new("TextButton", {
+	Size = UDim2.fromOffset(24, 24),
+	Position = UDim2.new(1, -32, 0, 11),
+	BackgroundColor3 = Color3.fromRGB(50, 15, 30),
+	Text = "X", -- Заменил спецсимвол на обычный X, чтобы не было квадратика
+	TextColor3 = C.White,
+	TextSize = 13,
+	Font = Enum.Font.GothamBold,
+	AutoButtonColor = false,
+	ZIndex = 7,
+	Parent = header,
+})
+corner(closeBtn, 12)
+stroke(closeBtn, C.Gold, 1, 0.4)
+
+-- Статус
+local status = new("TextLabel", {
+	Size = UDim2.new(1, -30, 0, 18),
+	Position = UDim2.new(0, 15, 0, 56),
+	BackgroundTransparency = 1,
+	Text = "Status: OFF",
+	TextColor3 = C.Dim,
+	TextSize = 12,
+	Font = Enum.Font.GothamSemibold,
+	TextXAlignment = Enum.TextXAlignment.Center,
+	ZIndex = 5,
+	Parent = main,
+})
+
+-- Кнопка старта
+local startBtn = new("TextButton", {
+	Size = UDim2.new(1, -30, 0, 48),
+	Position = UDim2.new(0, 15, 0, 82),
+	BackgroundColor3 = C.Green,
+	Text = "",
+	AutoButtonColor = false,
+	ZIndex = 5,
+	Parent = main,
+})
+corner(startBtn, 12)
+local startGrad = new("UIGradient", {
+	Rotation = 90,
+	Color = ColorSequence.new({
+		ColorSequenceKeypoint.new(0, Color3.fromRGB(70, 215, 155)),
+		ColorSequenceKeypoint.new(1, C.DarkGreen),
+	}),
+	Parent = startBtn,
+})
+local btnStroke = stroke(startBtn, C.Gold, 1.5, 0.2)
+new("TextLabel", {
+	Size = UDim2.fromScale(1, 1),
+	BackgroundTransparency = 1,
+	Text = "START FARM",
+	TextColor3 = C.White,
+	TextSize = 16,
+	Font = Enum.Font.GothamBold,
+	TextStrokeTransparency = 0.6,
+	TextStrokeColor3 = Color3.fromRGB(10, 60, 40),
+	ZIndex = 6,
+	Parent = startBtn,
+})
+
+task.spawn(function()
+	while gui.Parent do
+		Tween:Create(btnStroke, TweenInfo.new(1, Enum.EasingStyle.Sine), { Transparency = 0 }):Play()
+		task.wait(1)
+		Tween:Create(btnStroke, TweenInfo.new(1, Enum.EasingStyle.Sine), { Transparency = 0.6 }):Play()
+		task.wait(1)
+	end
+end)
+
+-- Блок со статистикой (без эмодзи, чтобы не было квадратиков)
+local stats = new("Frame", {
+	Size = UDim2.new(1, -30, 0, 48),
+	Position = UDim2.new(0, 15, 0, 142),
+	BackgroundColor3 = Color3.fromRGB(20, 12, 30),
+	BackgroundTransparency = 0.3,
+	BorderSizePixel = 0,
+	ZIndex = 5,
+	Parent = main,
+})
+corner(stats, 10)
+stroke(stats, C.Gold, 1, 0.7)
+
+local function makeStat(xPos, label)
+	new("TextLabel", {
+		Size = UDim2.new(0.5, -6, 0, 14),
+		Position = UDim2.new(xPos, 6, 0, 5),
+		BackgroundTransparency = 1,
+		Text = label,
+		TextColor3 = C.Dim,
+		TextSize = 10,
+		Font = Enum.Font.GothamSemibold,
+		TextXAlignment = Enum.TextXAlignment.Center,
+		ZIndex = 6,
+		Parent = stats,
+	})
+	local val = new("TextLabel", {
+		Size = UDim2.new(0.5, -6, 0, 22),
+		Position = UDim2.new(xPos, 6, 0, 19),
+		BackgroundTransparency = 1,
+		Text = "0",
+		TextColor3 = C.Gold,
+		TextSize = 15,
+		Font = Enum.Font.GothamBold,
+		TextXAlignment = Enum.TextXAlignment.Center,
+		ZIndex = 6,
+		Parent = stats,
+	})
+	return val
+end
+
+local candyVal = makeStat(0, "Candy")
+local timeVal = makeStat(0.5, "Time")
+
+-- Декоративная полоска снизу (аккуратно вписана в углы)
+local stripes = new("Frame", {
+	Size = UDim2.new(1, 0, 0, 4),
+	Position = UDim2.new(0, 0, 1, -4),
+	BackgroundColor3 = C.White,
+	BorderSizePixel = 0,
+	ZIndex = 6,
+	Parent = main,
+})
+new("UIGradient", {
+	Color = ColorSequence.new({
+		ColorSequenceKeypoint.new(0, C.White),
+		ColorSequenceKeypoint.new(0.1, C.Red),
+		ColorSequenceKeypoint.new(0.2, C.White),
+		ColorSequenceKeypoint.new(0.3, C.Red),
+		ColorSequenceKeypoint.new(0.4, C.White),
+		ColorSequenceKeypoint.new(0.5, C.Red),
+		ColorSequenceKeypoint.new(0.6, C.White),
+		ColorSequenceKeypoint.new(0.7, C.Red),
+		ColorSequenceKeypoint.new(0.8, C.White),
+		ColorSequenceKeypoint.new(0.9, C.Red),
+		ColorSequenceKeypoint.new(1, C.White),
+	}),
+	Rotation = 0,
+	Parent = stripes,
+})
+
+-- Логика и обновления
+RunService.Heartbeat:Connect(function(dt)
+	if not main.Visible then return end
+	local w = snowBox.AbsoluteSize.X
+	local h = snowBox.AbsoluteSize.Y
+	for f, d in pairs(flakes) do
+		local p = f.Position
+		local y = p.Y.Offset + d.speed * dt
+		local x = p.X.Offset + d.drift
+		if y > h then
+			y = -6
+			x = math.random(0, math.max(1, math.floor(w)))
+		end
+		if x < -4 then x = w end
+		if x > w then x = -4 end
+		f.Position = UDim2.new(0, x, 0, y)
+	end
+end)
+
+local farming = false
+local startTime = 0
+local btnLabel = startBtn:FindFirstChildOfClass("TextLabel")
+
+local function startFarm()
+	farming = true
+	startTime = tick()
+	status.Text = "Status: FARMING..."
+	status.TextColor3 = C.Gold
+	btnLabel.Text = "STOP FARM"
+	btnLabel.TextStrokeColor3 = Color3.fromRGB(80, 10, 20)
+	Tween:Create(startGrad, TweenInfo.new(0.2), {
+		Color = ColorSequence.new({
+			ColorSequenceKeypoint.new(0, Color3.fromRGB(255, 100, 100)),
+			ColorSequenceKeypoint.new(1, C.DarkRed),
+		}),
+	}):Play()
+	
+	-- ТУТ ТВОЙ КОД СТАРТА
+end
+
+local function stopFarm()
+	farming = false
+	status.Text = "Status: OFF"
+	status.TextColor3 = C.Dim
+	btnLabel.Text = "START FARM"
+	btnLabel.TextStrokeColor3 = Color3.fromRGB(10, 60, 40)
+	Tween:Create(startGrad, TweenInfo.new(0.2), {
+		Color = ColorSequence.new({
+			ColorSequenceKeypoint.new(0, Color3.fromRGB(70, 215, 155)),
+			ColorSequenceKeypoint.new(1, C.DarkGreen),
+		}),
+	}):Play()
+	
+	-- ТУТ ТВОЙ КОД ОСТАНОВКИ
+end
+
+startBtn.MouseButton1Click:Connect(function()
+	if farming then stopFarm() else startFarm() end
+end)
+
+task.spawn(function()
+	while gui.Parent do
+		task.wait(1)
+		if farming then
+			local elapsed = tick() - startTime
+			timeVal.Text = string.format("%02d:%02d", math.floor(elapsed/60), math.floor(elapsed%60))
+		end
+	end
+end)
+
+-- Перетаскивание
+local function makeDraggable(frame, area)
+	local dragging, dragStart, startPos
+	area.InputBegan:Connect(function(input)
+		if input.UserInputType == Enum.UserInputType.MouseButton1
+			or input.UserInputType == Enum.UserInputType.Touch then
+			dragging = true
+			dragStart = input.Position
+			startPos = frame.Position
+			input.Changed:Connect(function()
+				if input.UserInputState == Enum.UserInputState.End then dragging = false end
+			end)
+		end
+	end)
+	UIS.InputChanged:Connect(function(input)
+		if dragging and (input.UserInputType == Enum.UserInputType.MouseMovement
+			or input.UserInputType == Enum.UserInputType.Touch) then
+			local d = input.Position - dragStart
+			frame.Position = UDim2.new(startPos.X.Scale, startPos.X.Offset + d.X,
+				startPos.Y.Scale, startPos.Y.Offset + d.Y)
+		end
+	end)
+end
+
+makeDraggable(main, header)
+makeDraggable(floatBtn, floatBtn)
+
+floatBtn.MouseButton1Click:Connect(function()
+	main.Visible = not main.Visible
+end)
+closeBtn.MouseButton1Click:Connect(function()
+	main.Visible = false
+end)
